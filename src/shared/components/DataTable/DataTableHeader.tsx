@@ -167,12 +167,14 @@ export function DataTableHeader({
           {mobileFiltersOpen && (
             <div className="space-y-3 pt-2 border-t">
               {filters.map((filter) => (
-                <FilterControl
-                  key={filter.key}
-                  filter={filter}
-                  value={filterValues[filter.key]}
-                  onChange={(value) => onFilterChange?.(filter.key, value)}
-                />
+                <div key={filter.key} className="w-full">
+                  <FilterControl
+                    filter={filter}
+                    value={filterValues[filter.key]}
+                    onChange={(value) => onFilterChange?.(filter.key, value)}
+                    fullWidth
+                  />
+                </div>
               ))}
             </div>
           )}
@@ -237,9 +239,10 @@ interface FilterControlProps {
   filter: DataTableFilter;
   value: any;
   onChange: (value: any) => void;
+  fullWidth?: boolean;
 }
 
-function FilterControl({ filter, value, onChange }: FilterControlProps) {
+function FilterControl({ filter, value, onChange, fullWidth }: FilterControlProps) {
   switch (filter.type) {
     case "select":
       return (
@@ -247,8 +250,9 @@ function FilterControl({ filter, value, onChange }: FilterControlProps) {
           value={value?.toString() || filter.defaultValue?.toString() || ""}
           onValueChange={onChange}
         >
-          <SelectTrigger className="w-[140px]">
-            <SelectValue placeholder={filter.label} />
+          <SelectTrigger className={`gap-1.5 ${fullWidth ? "w-full" : "w-auto min-w-[130px]"}`}>
+            <span className="text-xs font-medium text-muted-foreground shrink-0">{filter.label}:</span>
+            <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {filter.options?.map((option) => (

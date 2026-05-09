@@ -30,7 +30,7 @@ export default function ResetPassword() {
 
   const resetPasswordMutation = useMutation({
     mutationFn: async (data: { token: string; password: string }) => {
-      const response = await apiClient.post("/v1/admin/auth/reset-password", data);
+      const response = await apiClient.post("/api/v1/admin/auth/reset-password", data);
       if (!response.data.success) {
         throw new Error(response.data.message || "Failed to reset password");
       }
@@ -92,11 +92,9 @@ export default function ResetPassword() {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="flex flex-col items-center mb-8">
-          <div className="w-12 h-12 bg-primary rounded flex items-center justify-center mb-4">
-            <span className="text-white font-bold text-xl">T</span>
-          </div>
+          <img src="/logo.png" alt="The Nail Artistry" className="h-14 w-auto mb-3 object-contain" />
           <h1 className="text-2xl font-bold text-foreground">The Nail Artistry</h1>
-          <p className="text-sm text-muted-foreground mt-1">INTERNAL OPERATOR</p>
+          <p className="text-sm text-muted-foreground mt-1 tracking-widest">INTERNAL OPERATOR</p>
         </div>
 
         {/* Reset Password Card */}

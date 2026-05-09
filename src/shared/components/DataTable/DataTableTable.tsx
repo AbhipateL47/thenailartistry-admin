@@ -4,6 +4,17 @@ import { Button } from "@/components/ui/button";
 import { ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { DataTableColumn, DataTableAction, DataTableSort } from "./types";
 
+const HEADER_VARIANT_CLASSES: Record<string, string> = {
+  default: "bg-muted text-muted-foreground",
+  blue:    "bg-blue-50 text-blue-900 dark:bg-blue-950/50 dark:text-blue-200",
+  violet:  "bg-violet-50 text-violet-900 dark:bg-violet-950/50 dark:text-violet-200",
+  emerald: "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200",
+  rose:    "bg-rose-50 text-rose-900 dark:bg-rose-950/50 dark:text-rose-200",
+  amber:   "bg-amber-50 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200",
+  cyan:    "bg-cyan-50 text-cyan-900 dark:bg-cyan-950/50 dark:text-cyan-200",
+  slate:   "bg-slate-100 text-slate-700 dark:bg-slate-800/60 dark:text-slate-300",
+};
+
 interface DataTableTableProps<T = any> {
   columns: DataTableColumn<T>[];
   data: T[];
@@ -19,6 +30,7 @@ interface DataTableTableProps<T = any> {
   onRowClick?: (row: T) => void;
   sort?: DataTableSort;
   onSort?: (columnKey: string) => void;
+  headerVariant?: string;
 }
 
 export function DataTableTable<T = any>({
@@ -36,7 +48,9 @@ export function DataTableTable<T = any>({
   onRowClick,
   sort,
   onSort,
+  headerVariant = "default",
 }: DataTableTableProps<T>) {
+  const headerClass = HEADER_VARIANT_CLASSES[headerVariant] ?? HEADER_VARIANT_CLASSES.default;
   const allSelected = data.length > 0 && data.every((row) => selectedRows.has(getRowKey(row)));
   const someSelected = data.some((row) => selectedRows.has(getRowKey(row)));
 
@@ -55,7 +69,7 @@ export function DataTableTable<T = any>({
     <div className="relative w-full overflow-x-auto">
       <table className="min-w-[900px] w-full">
         <thead>
-          <tr className="border-b border-border bg-muted text-muted-foreground">
+          <tr className={`border-b border-border ${headerClass}`}>
             {selectable && !deletedOnlyMode && (
               <th className="px-4 py-3 text-center" style={{ width: "50px" }}>
                 <div className="flex justify-center">
@@ -165,13 +179,16 @@ export function DataTableTable<T = any>({
                           // Use the icon directly
                           const IconComponent = Icon;
 
+                          const isDelete = action.label.toLowerCase().includes("delete");
+                          const wantRed = isDelete && action.variant !== "destructive";
+
                           return (
                             <Button
                               key={idx}
                               variant={action.variant || "ghost"}
                               size="sm"
                               onClick={() => action.onClick(row)}
-                              className="h-8 w-8 p-0"
+                              className={`h-8 w-8 p-0${wantRed ? " text-destructive hover:text-destructive hover:bg-destructive/10" : ""}`}
                               title={action.label}
                             >
                               {IconComponent && <IconComponent className="h-4 w-4" />}
@@ -232,13 +249,16 @@ export function DataTableTable<T = any>({
                             : action.visible !== false;
                         if (!isVisible) return null;
 
+                        const isDelete = action.label.toLowerCase().includes("delete");
+                        const wantRed = isDelete && action.variant !== "destructive";
+
                         return (
                           <Button
                             key={idx}
                             variant={action.variant || "ghost"}
                             size="sm"
                             onClick={() => action.onClick(row)}
-                            className="h-8 w-8 p-0"
+                            className={`h-8 w-8 p-0${wantRed ? " text-destructive hover:text-destructive hover:bg-destructive/10" : ""}`}
                             title={action.label}
                           >
                             {Icon && <Icon className="h-4 w-4" />}

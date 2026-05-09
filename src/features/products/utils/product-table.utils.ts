@@ -8,7 +8,8 @@ export const getProductStock = (product: AdminProduct): number => {
 
 // Get product status
 export const getProductStatus = (product: AdminProduct): string => {
-  if (product.deletedAt) return "Draft";
+  if (product.deletedAt) return "Deleted";
+  if (product.status === "inactive") return "Inactive";
   return "Active";
 };
 

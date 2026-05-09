@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "@/layouts/Sidebar";
 import { Header } from "@/layouts/Header";
 import { useAdminAuth } from "@/features/auth/hooks/useAdminAuth";
@@ -10,7 +10,16 @@ export function AdminLayout() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(true);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isPageLoading, setIsPageLoading] = useState(false);
   const { data: user, isLoading } = useAdminAuth();
+  const location = useLocation();
+
+  // Show top progress bar briefly on every route change
+  useEffect(() => {
+    setIsPageLoading(true);
+    const t = setTimeout(() => setIsPageLoading(false), 500);
+    return () => clearTimeout(t);
+  }, [location.pathname]);
 
   // Close mobile sidebar on window resize to desktop
   useEffect(() => {
@@ -66,6 +75,12 @@ export function AdminLayout() {
       />
       <div className={`flex-1 flex flex-col transition-all duration-300 ${isDesktopSidebarOpen ? (isSidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64') : 'lg:ml-0'}`}>
         <Header onMenuClick={handleMenuClick} isSidebarOpen={isDesktopSidebarOpen} isCollapsed={isSidebarCollapsed} />
+        {/* Page navigation progress bar */}
+        {isPageLoading && (
+          <div className="fixed top-0 left-0 right-0 h-[3px] z-[200] overflow-hidden bg-primary/20">
+            <div className="h-full bg-primary animate-progress" />
+          </div>
+        )}
         <main className="flex-1 overflow-x-hidden overflow-y-auto pt-[65px]">
           <div className="p-6 max-w-full">
             <Outlet />

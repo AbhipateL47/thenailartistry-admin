@@ -108,6 +108,7 @@ export interface DataTableProps<T = any> {
   fetcher: (params: any) => {
     data?: DataTableResponse<T>;
     isLoading: boolean;
+    isFetching?: boolean;
     isError: boolean;
     error: Error | null;
   };
@@ -143,5 +144,7 @@ export interface DataTableProps<T = any> {
   onRowClick?: (row: T) => void;
   sort?: DataTableSort;
   onSort?: (sort: DataTableSort) => void;
+  /** Header row color accent */
+  headerVariant?: "default" | "blue" | "violet" | "emerald" | "rose" | "amber" | "cyan" | "slate";
 }
 

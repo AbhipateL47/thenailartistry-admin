@@ -2,44 +2,79 @@ import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Edit } from "lucide-react";
 import { useAdminProductByCode } from "@/features/products/hooks/useAdminProductMutations";
 import { formatCurrency } from "@/shared/utils/currency";
-import { CardSkeleton } from "@/shared/components/skeletons/CardSkeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function ProductDetails() {
   const { productCode } = useParams<{ productCode: string }>();
   const navigate = useNavigate();
   const normalizedProductCode = productCode?.toUpperCase() || '';
-  
+
   const { data: product, isLoading, isError, error } = useAdminProductByCode(normalizedProductCode);
 
-  if (isError) {
+  // ── Skeleton while loading ─────────────────────────────────────────────────
+  if (isLoading) {
     return (
       <div className="space-y-6">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" onClick={() => navigate('/products')}>
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back
-          </Button>
-          <div>
-            <h1 className="text-3xl font-semibold">Product Not Found</h1>
-            <p className="text-muted-foreground mt-1">
-              The product you're looking for doesn't exist.
-            </p>
+        <div>
+          <Skeleton className="h-4 w-48 mb-4" />
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-8 w-20" />
+            <div>
+              <Skeleton className="h-8 w-44 mb-1" />
+              <Skeleton className="h-4 w-28" />
+            </div>
+          </div>
+        </div>
+        <Card>
+          <CardHeader><Skeleton className="h-5 w-36" /></CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <Skeleton className="h-64 w-full rounded-lg" />
+              <div className="space-y-4">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="space-y-1.5">
+                    <Skeleton className="h-3 w-24" />
+                    <Skeleton className="h-5 w-full" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // ── Error state ────────────────────────────────────────────────────────────
+  if (isError || !product) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <nav className="text-sm text-muted-foreground mb-3 flex items-center gap-1">
+            <span className="hover:text-foreground cursor-pointer transition-colors" onClick={() => navigate('/dashboard')}>Home</span>
+            <span className="mx-1">/</span>
+            <span className="hover:text-foreground cursor-pointer transition-colors" onClick={() => navigate('/products')}>Products</span>
+            <span className="mx-1">/</span>
+            <span className="text-foreground font-medium">Product Details</span>
+          </nav>
+          <div className="flex items-center gap-3">
+            <Button variant="outline" size="sm" onClick={() => navigate('/products')} className="gap-1.5 h-8">
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back
+            </Button>
+            <h1 className="text-2xl md:text-3xl font-semibold">Product Not Found</h1>
           </div>
         </div>
         <Card>
           <CardContent className="p-12 text-center">
-            <p className="text-destructive">
-              {error instanceof Error ? error.message : 'Failed to load product'}
+            <p className="text-destructive text-lg font-medium mb-2">Product not found</p>
+            <p className="text-muted-foreground text-sm">
+              {error instanceof Error ? error.message : 'The product you are looking for does not exist.'}
             </p>
-            <Button 
-              variant="outline" 
-              className="mt-4" 
-              onClick={() => navigate('/products')}
-            >
+            <Button variant="outline" className="mt-4" onClick={() => navigate('/products')}>
               Back to Products
             </Button>
           </CardContent>
@@ -50,52 +85,34 @@ export default function ProductDetails() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" onClick={() => navigate('/products')}>
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back
-        </Button>
-        <div>
-          <nav className="text-sm text-muted-foreground mb-2">
-            <span>Home</span>
-            <span className="mx-2">/</span>
-            <span>Products</span>
-            <span className="mx-2">/</span>
-            <span className="text-foreground">Product Details</span>
-          </nav>
-          <h1 className="text-3xl font-semibold">Product Details</h1>
-          <p className="text-muted-foreground mt-1">
-            {product?.productCode || normalizedProductCode}
-          </p>
+      {/* ── Page Header ────────────────────────────────────────────────────────── */}
+      <div>
+        <nav className="text-sm text-muted-foreground mb-3 flex items-center gap-1">
+          <span className="hover:text-foreground cursor-pointer transition-colors" onClick={() => navigate('/dashboard')}>Home</span>
+          <span className="mx-1">/</span>
+          <span className="hover:text-foreground cursor-pointer transition-colors" onClick={() => navigate('/products')}>Products</span>
+          <span className="mx-1">/</span>
+          <span className="text-foreground font-medium">Product Details</span>
+        </nav>
+        <div className="flex items-center gap-3 flex-wrap">
+          <Button variant="outline" size="sm" onClick={() => navigate('/products')} className="gap-1.5 h-8 shrink-0">
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back
+          </Button>
+          <div>
+            <h1 className="text-2xl md:text-3xl font-semibold leading-tight">Product Details</h1>
+            <p className="text-muted-foreground text-sm mt-0.5 font-mono">
+              {product.productCode || normalizedProductCode}
+            </p>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => navigate(`/products/edit/${product.productCode}`)} className="gap-1.5 h-8 ml-auto">
+            <Edit className="h-3.5 w-3.5" />
+            Edit Product
+          </Button>
         </div>
       </div>
 
-      {isLoading ? (
-        <>
-          <Card>
-            <CardHeader>
-              <Skeleton className="h-6 w-40" />
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-4">
-                  <Skeleton className="h-64 w-full" />
-                </div>
-                <div className="space-y-4">
-                  {Array.from({ length: 8 }).map((_, i) => (
-                    <div key={i} className="space-y-2">
-                      <Skeleton className="h-4 w-24" />
-                      <Skeleton className="h-5 w-full" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </>
-      ) : product ? (
-        <>
+      <>
           {/* Basic Information */}
           <Card>
             <CardHeader>
@@ -303,17 +320,7 @@ export default function ProductDetails() {
             </CardContent>
           </Card>
 
-          {/* Actions */}
-          <div className="flex gap-4">
-            <Button onClick={() => navigate(`/products/edit/${product.productCode}`)}>
-              Edit Product
-            </Button>
-            <Button variant="outline" onClick={() => navigate('/products')}>
-              Back to Products
-            </Button>
-          </div>
-        </>
-      ) : null}
+      </>
     </div>
   );
 }

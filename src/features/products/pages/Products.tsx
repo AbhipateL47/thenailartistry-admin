@@ -31,6 +31,16 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 
@@ -41,6 +51,12 @@ export default function Products() {
   const [deletingProduct, setDeletingProduct] = useState<AdminProduct | null>(null);
   const [bulkDeleteDialogOpen, setBulkDeleteDialogOpen] = useState(false);
   const [bulkDeleteProducts, setBulkDeleteProducts] = useState<AdminProduct[]>([]);
+  const [bulkPermDeleteDialogOpen, setBulkPermDeleteDialogOpen] = useState(false);
+  const [bulkPermDeleteProducts, setBulkPermDeleteProducts] = useState<AdminProduct[]>([]);
+  const [restoreConfirmOpen, setRestoreConfirmOpen] = useState(false);
+  const [restoreProductId, setRestoreProductId] = useState<string | null>(null);
+  const [bulkRestoreConfirmOpen, setBulkRestoreConfirmOpen] = useState(false);
+  const [bulkRestoreProductsList, setBulkRestoreProductsList] = useState<AdminProduct[]>([]);
   const [restoringProductId, setRestoringProductId] = useState<string | null>(null);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [salePercentDialogOpen, setSalePercentDialogOpen] = useState(false);
@@ -87,7 +103,7 @@ export default function Products() {
   const handleRestoreProduct = async (productId: string) => {
     setRestoringProductId(productId);
     try {
-      const response = await apiClient.post(`/v1/admin/products/${productId}/restore`);
+      const response = await apiClient.post(`/api/v1/admin/products/${productId}/restore`);
       if (response.data.success) {
         toast.success("Product restored successfully");
         queryClient.invalidateQueries({ queryKey: ['admin', 'products'] });
@@ -133,7 +149,7 @@ export default function Products() {
       if (alreadyOnSale.length > 0) {
         // Turn off sale for products already on sale
         const onSaleIds = alreadyOnSale.map((p) => p._id);
-        await apiClient.post("/v1/admin/products/bulk/toggle-on-sale", {
+        await apiClient.post("/api/v1/admin/products/bulk/toggle-on-sale", {
           productIds: onSaleIds,
           isOnSale: false,
           salePercent: 0,
@@ -143,7 +159,7 @@ export default function Products() {
       if (notOnSale.length > 0) {
         // Turn on sale with entered percentage for products not on sale
         const notOnSaleIds = notOnSale.map((p) => p._id);
-        await apiClient.post("/v1/admin/products/bulk/toggle-on-sale", {
+        await apiClient.post("/api/v1/admin/products/bulk/toggle-on-sale", {
           productIds: notOnSaleIds,
           isOnSale: true,
           salePercent: percent,
@@ -232,6 +248,7 @@ export default function Products() {
       key: "stock",
       header: "STOCK LEVEL",
       align: "center",
+      sortable: true,
       cell: (product) => {
         const stock = getProductStock(product);
         const stockStatus = getStockStatus(stock);
@@ -263,9 +280,9 @@ export default function Products() {
               variant={
                 status === "Active"
                   ? "success"
-                  : status === "Draft"
-                    ? "muted"
-                    : "default"
+                  : status === "Inactive"
+                    ? "warning"
+                    : "destructive"
               }
             >
               {status}
@@ -391,14 +408,12 @@ export default function Products() {
       {
         label: "Restore",
         icon: RotateCcw,
-        onClick: async (product) => {
-          await handleRestoreProduct(product._id);
+        onClick: (product) => {
+          setRestoreProductId(product._id);
+          setRestoreConfirmOpen(true);
         },
         variant: "outline",
-        visible: (product) => {
-          // Show restore only in deleted-only mode
-          return !!product.deletedAt;
-        },
+        visible: (product) => !!product.deletedAt,
       },
       {
         label: "View",
@@ -490,6 +505,7 @@ export default function Products() {
     return {
       data: result.data,
       isLoading: result.isLoading,
+      isFetching: result.isFetching,
       isError: result.isError,
       error: result.error,
     };
@@ -513,21 +529,9 @@ export default function Products() {
         {
           label: "Restore",
           icon: RotateCcw,
-          onClick: async (products) => {
-            if (!window.confirm(`Are you sure you want to restore ${products.length} product(s)?`)) {
-              return;
-            }
-            const productIds = products.map((p) => p._id);
-            try {
-              await apiClient.post("/v1/admin/products/bulk/restore", {
-                productIds,
-              });
-              toast.success(`Restored ${products.length} product(s) successfully`);
-              queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
-            } catch (err: any) {
-              toast.error(getErrorMessage(err));
-              throw err;
-            }
+          onClick: (products: AdminProduct[]) => {
+            setBulkRestoreProductsList(products);
+            setBulkRestoreConfirmOpen(true);
           },
           variant: "outline" as const,
           minSelected: 1,
@@ -535,21 +539,9 @@ export default function Products() {
         {
           label: "Permanent Delete",
           icon: AlertTriangle,
-          onClick: async (products) => {
-            if (!window.confirm(`WARNING: Are you sure you want to PERMANENTLY delete ${products.length} product(s)? This action CANNOT be undone!`)) {
-              return;
-            }
-            const productIds = products.map((p) => p._id);
-            try {
-              await apiClient.post("/v1/admin/products/bulk/permanent-delete", {
-                productIds,
-              });
-              toast.success(`Permanently deleted ${products.length} product(s)`);
-              queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
-            } catch (err: any) {
-              toast.error(getErrorMessage(err));
-              throw err;
-            }
+          onClick: (products: AdminProduct[]) => {
+            setBulkPermDeleteProducts(products);
+            setBulkPermDeleteDialogOpen(true);
           },
           variant: "destructive" as const,
           minSelected: 1,
@@ -574,7 +566,7 @@ export default function Products() {
           onClick: async (products) => {
             const productIds = products.map((p) => p._id);
             try {
-              await apiClient.post("/v1/admin/products/bulk/toggle-featured", {
+              await apiClient.post("/api/v1/admin/products/bulk/toggle-featured", {
                 productIds,
               });
               toast.success(`Toggled featured status for ${products.length} product(s)`);
@@ -601,7 +593,7 @@ export default function Products() {
           onClick: async (products) => {
             const productIds = products.map((p) => p._id);
             try {
-              await apiClient.post("/v1/admin/products/bulk/update-status", {
+              await apiClient.post("/api/v1/admin/products/bulk/update-status", {
                 productIds,
                 status: "active",
               });
@@ -620,7 +612,7 @@ export default function Products() {
           onClick: async (products) => {
             const productIds = products.map((p) => p._id);
             try {
-              await apiClient.post("/v1/admin/products/bulk/update-status", {
+              await apiClient.post("/api/v1/admin/products/bulk/update-status", {
                 productIds,
                 status: "inactive",
               });
@@ -683,6 +675,7 @@ export default function Products() {
         selectable={true}
         getRowKey={(product) => product._id}
         urlSync={false}
+        headerVariant="slate"
         bulkActions={bulkActions}
       />
 
@@ -924,7 +917,7 @@ export default function Products() {
                     }
 
                     // Call ONE API with isOnSale: true, salePercent
-                    await apiClient.post("/v1/admin/products/bulk/toggle-on-sale", {
+                    await apiClient.post("/api/v1/admin/products/bulk/toggle-on-sale", {
                       productIds,
                       isOnSale: true,
                       salePercent: percent,
@@ -932,7 +925,7 @@ export default function Products() {
                     toast.success(`Enabled sale with ${percent}% discount for ${bulkSaleProducts.length} product(s)`);
                   } else {
                     // Call ONE API with isOnSale: false, salePercent: 0
-                    await apiClient.post("/v1/admin/products/bulk/toggle-on-sale", {
+                    await apiClient.post("/api/v1/admin/products/bulk/toggle-on-sale", {
                       productIds,
                       isOnSale: false,
                       salePercent: 0,
@@ -960,6 +953,78 @@ export default function Products() {
         </DialogContent>
       </Dialog>
 
+      {bulkPermDeleteDialogOpen && (
+        <DeleteConfirmDialog
+          isOpen={bulkPermDeleteDialogOpen}
+          onClose={() => { setBulkPermDeleteDialogOpen(false); setBulkPermDeleteProducts([]); }}
+          resourceName="product"
+          entityLabel=""
+          entityCount={bulkPermDeleteProducts.length}
+          isBulk={true}
+          onConfirm={async () => {
+            const productIds = bulkPermDeleteProducts.map((p) => p._id);
+            await apiClient.post("/api/v1/admin/products/bulk/permanent-delete", { productIds });
+            queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
+            setBulkPermDeleteDialogOpen(false);
+            setBulkPermDeleteProducts([]);
+          }}
+        />
+      )}
+
+      {/* Single restore confirm */}
+      <AlertDialog open={restoreConfirmOpen} onOpenChange={setRestoreConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Restore Product?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The product will be restored but remain <strong>inactive</strong>. You'll need to manually set it to active afterwards.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setRestoreProductId(null)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                if (restoreProductId) await handleRestoreProduct(restoreProductId);
+                setRestoreProductId(null);
+                setRestoreConfirmOpen(false);
+              }}
+            >
+              Restore
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Bulk restore confirm */}
+      <AlertDialog open={bulkRestoreConfirmOpen} onOpenChange={setBulkRestoreConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Restore {bulkRestoreProductsList.length} Product(s)?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Products will be restored but remain <strong>inactive</strong>. You'll need to manually activate each one.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setBulkRestoreProductsList([])}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                const productIds = bulkRestoreProductsList.map((p) => p._id);
+                try {
+                  await apiClient.post("/api/v1/admin/products/bulk/restore", { productIds });
+                  toast.success(`Restored ${bulkRestoreProductsList.length} product(s) — set them to active when ready`);
+                  queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
+                } catch (err: any) {
+                  toast.error(getErrorMessage(err));
+                }
+                setBulkRestoreProductsList([]);
+                setBulkRestoreConfirmOpen(false);
+              }}
+            >
+              Restore
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

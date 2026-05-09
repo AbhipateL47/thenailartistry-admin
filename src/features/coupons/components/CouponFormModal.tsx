@@ -24,6 +24,7 @@ import {
 
 interface CreateCouponDto {
   code: string;
+  name?: string | null;
   type: 'flat' | 'percentage';
   value: number;
   maxDiscountAmount?: number | null;
@@ -39,7 +40,7 @@ interface CreateCouponDto {
   categoryIds?: string[];
 }
 import { toast } from "@/shared/utils/toast";
-import { getErrorMessage } from "@/features/products/hooks/useAdminProductMutations";
+import { getErrorMessage } from "@/shared/utils/errors";
 import { useQueryClient } from "@tanstack/react-query";
 
 interface CouponFormModalProps {
@@ -60,6 +61,7 @@ export function CouponFormModal({
 
   const [formData, setFormData] = useState<CreateCouponDto>({
     code: "",
+    name: null,
     type: "percentage",
     value: 0,
     maxDiscountAmount: null,
@@ -81,6 +83,7 @@ export function CouponFormModal({
       if (coupon) {
         setFormData({
           code: coupon.code,
+          name: coupon.name ?? null,
           type: coupon.type,
           value: coupon.value,
           maxDiscountAmount: coupon.maxDiscountAmount || null,
@@ -99,6 +102,7 @@ export function CouponFormModal({
         // Reset to defaults
         setFormData({
           code: "",
+          name: null,
           type: "percentage",
           value: 0,
           maxDiscountAmount: null,
@@ -181,6 +185,24 @@ export function CouponFormModal({
               disabled={isEditing}
               required
             />
+          </div>
+
+          {/* Internal Name */}
+          <div className="space-y-2">
+            <Label htmlFor="name">
+              Internal Name <span className="text-muted-foreground text-xs font-normal">(optional)</span>
+            </Label>
+            <Input
+              id="name"
+              value={formData.name || ""}
+              onChange={(e) =>
+                setFormData({ ...formData, name: e.target.value || null })
+              }
+              placeholder="e.g. newsletter_welcome"
+            />
+            <p className="text-xs text-muted-foreground">
+              Used by the system to reference this coupon automatically (e.g. in welcome emails). Leave blank for regular coupons.
+            </p>
           </div>
 
           {/* Type and Value */}

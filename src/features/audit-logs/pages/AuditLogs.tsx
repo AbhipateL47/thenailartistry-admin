@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "@/shared/utils/toast";
-import { getErrorMessage } from "@/features/products/hooks/useAdminProductMutations";
+import { getErrorMessage } from "@/shared/utils/errors";
 import apiClient from "@/api/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { DeleteConfirmDialog } from "@/shared/components/DeleteConfirmDialog";
@@ -29,7 +29,7 @@ export default function AuditLogs() {
     resource: "audit-logs",
     invalidateKeys: [["admin", "auditLogs"]],
     idField: "auditLogIds",
-    bulkEndpoint: "/v1/admin/audit-logs/bulk/delete",
+    bulkEndpoint: "/api/v1/admin/audit-logs/bulk/delete",
   });
 
   // Format date using IST
@@ -248,6 +248,7 @@ export default function AuditLogs() {
     return {
       data: result.data,
       isLoading: result.isLoading,
+      isFetching: result.isFetching,
       isError: result.isError,
       error: result.error,
     };
@@ -282,6 +283,7 @@ export default function AuditLogs() {
         selectable={true}
         getRowKey={(log) => log._id}
         urlSync={false}
+        headerVariant="slate"
         bulkActions={[
           {
             label: "Delete",

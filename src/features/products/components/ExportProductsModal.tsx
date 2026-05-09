@@ -18,8 +18,8 @@ import {
 } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
 import { toast } from "@/shared/utils/toast";
-import { getErrorMessage } from "@/features/products/hooks/useAdminProductMutations";
-import apiClient from "@/api/client";
+import { getErrorMessage } from "@/shared/utils/errors";
+import { productService } from "@/features/products/services/product.service";
 
 interface ExportProductsModalProps {
   isOpen: boolean;
@@ -75,7 +75,7 @@ export function ExportProductsModal({
     setError(null);
 
     try {
-      const exportParams: any = {
+      const blob = await productService.exportProducts({
         fileName: fileName.trim() || getDefaultFileName(),
         format: fileFormat,
         scope: dataScope,
@@ -90,18 +90,9 @@ export function ExportProductsModal({
             end: dateRange.end,
           },
         }),
-      };
+      });
 
-      const response = await apiClient.post(
-        "/v1/admin/products/export",
-        exportParams,
-        {
-          responseType: "blob",
-        }
-      );
-
-      // Create download link
-      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
       link.setAttribute(

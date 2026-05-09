@@ -11,7 +11,7 @@ import {
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "@/shared/utils/toast";
-import { getErrorMessage } from "@/features/products/hooks/useAdminProductMutations";
+import { getErrorMessage } from "@/shared/utils/errors";
 
 interface DeleteConfirmDialogProps {
   isOpen: boolean;

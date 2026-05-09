@@ -27,6 +27,7 @@ export function DataTable<T = any>({
   renderRow,
   deletedOnlyMode = false,
   onRowClick,
+  headerVariant = "default",
 }: DataTableProps<T>) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
@@ -113,7 +114,8 @@ export function DataTable<T = any>({
   }, [page, limit, debouncedSearch, sort, filterValues, filters]);
 
   // Fetch data
-  const { data, isLoading, isError, error } = fetcher(apiParams);
+  const { data, isLoading, isFetching = false, isError, error } = fetcher(apiParams);
+  const isRefetching = isFetching && !isLoading;
 
   const tableData = data?.data || [];
   const pagination = data?.pagination || {
@@ -232,15 +234,17 @@ export function DataTable<T = any>({
     });
   };
 
-  // Check if any filters are active
+  // Check if any filters are active (mirrors DataTableHeader activeFilters logic)
   const hasActiveFilters = useMemo(() => {
-    return (
-      debouncedSearch !== "" ||
-      Object.values(filterValues).some(
-        (v) => v !== undefined && v !== "" && v !== null
-      )
-    );
-  }, [debouncedSearch, filterValues]);
+    const filtersActive = filters.some((filter) => {
+      const value = filterValues[filter.key];
+      if (value === undefined || value === "" || value === null) return false;
+      if (filter.type === "select") return value !== "all" && value !== filter.defaultValue;
+      if (filter.type === "boolean") return value === true;
+      return value !== filter.defaultValue;
+    });
+    return debouncedSearch !== "" || filtersActive;
+  }, [debouncedSearch, filterValues, filters]);
 
   // Get selected rows data
   const selectedRowsData = useMemo(() => {
@@ -369,7 +373,13 @@ export function DataTable<T = any>({
   }
 
   return (
-    <Card>
+    <Card className="relative overflow-hidden">
+      {/* Thin refetch bar — shows on filter/page/sort changes (data already present) */}
+      {isRefetching && (
+        <div className="absolute top-0 left-0 right-0 h-[2px] z-10 overflow-hidden bg-primary/20">
+          <div className="h-full bg-primary animate-progress" />
+        </div>
+      )}
       <CardContent className="p-0">
         {/* Header with Search & Filters */}
         <div className="p-4 border-b border-border">
@@ -410,6 +420,7 @@ export function DataTable<T = any>({
               <TableSkeleton rows={10} columns={columns.length + (effectiveSelectable ? 1 : 0) + (rowActions.length > 0 ? 1 : 0)} />
             </div>
           ) : (
+            <div className={isRefetching ? "opacity-50 pointer-events-none transition-opacity duration-200" : "transition-opacity duration-200"}>
             <DataTableTable
               columns={columns}
               data={tableData}
@@ -425,7 +436,9 @@ export function DataTable<T = any>({
               onRowClick={onRowClick}
               sort={sort}
               onSort={handleSort}
+              headerVariant={headerVariant}
             />
+            </div>
           )}
         </div>
 

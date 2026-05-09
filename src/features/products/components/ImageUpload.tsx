@@ -1,9 +1,10 @@
-import { useRef, useCallback, useState, useEffect } from 'react';
+import { useRef, useCallback, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Upload, X, CheckCircle2, AlertCircle, Loader2, Image as ImageIcon } from 'lucide-react';
 import { UploadedImage, UploadProgress } from '@/shared/hooks/useImageUpload';
 import { cn } from '@/shared/utils/cn';
+import { toast } from '@/shared/utils/toast';
 
 interface ImageUploadProps {
   uploadedImages: UploadedImage[];
@@ -36,9 +37,15 @@ export function ImageUpload({
 
     const fileArray = Array.from(files);
     const imageFiles = fileArray.filter(file => file.type.startsWith('image/'));
+    const rejectedCount = fileArray.length - imageFiles.length;
 
     if (imageFiles.length === 0) {
+      toast.error('Only image files (JPG, PNG, WebP, etc.) are allowed. Videos and other files are not supported.');
       return;
+    }
+
+    if (rejectedCount > 0) {
+      toast.error(`${rejectedCount} file(s) were skipped — only image files are allowed.`);
     }
 
     // Check total images limit

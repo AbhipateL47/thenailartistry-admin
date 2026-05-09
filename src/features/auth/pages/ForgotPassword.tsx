@@ -16,7 +16,7 @@ export default function ForgotPassword() {
 
   const forgotPasswordMutation = useMutation({
     mutationFn: async (email: string) => {
-      const response = await apiClient.post("/v1/admin/auth/forgot-password", { email });
+      const response = await apiClient.post("/api/v1/admin/auth/forgot-password", { email });
       if (!response.data.success) {
         throw new Error(response.data.message || "Failed to send reset email");
       }
@@ -61,11 +61,9 @@ export default function ForgotPassword() {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="flex flex-col items-center mb-8">
-          <div className="w-12 h-12 bg-primary rounded flex items-center justify-center mb-4">
-            <span className="text-white font-bold text-xl">T</span>
-          </div>
+          <img src="/logo.png" alt="The Nail Artistry" className="h-14 w-auto mb-3 object-contain" />
           <h1 className="text-2xl font-bold text-foreground">The Nail Artistry</h1>
-          <p className="text-sm text-muted-foreground mt-1">INTERNAL OPERATOR</p>
+          <p className="text-sm text-muted-foreground mt-1 tracking-widest">INTERNAL OPERATOR</p>
         </div>
 
         {/* Forgot Password Card */}
