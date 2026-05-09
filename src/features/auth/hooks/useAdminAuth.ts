@@ -1,40 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import apiClient from '@/api/client';
+import { adminAuthService } from '@/features/auth/services/admin-auth.service';
 
-export interface AdminUser {
-  id: string;
-  name: string;
-  email: string;
-  phone?: string;
-  profileImage?: string;
-  role: 'customer' | 'admin' | 'manager';
-  addresses?: any[];
-  wishlistCount?: number;
-  isEmailVerified?: boolean;
-  createdAt?: string;
-}
-
-interface AuthMeResponse {
-  success: boolean;
-  data: {
-    user: AdminUser;
-  };
-}
-
-const fetchAuthMe = async (): Promise<AdminUser> => {
-  const response = await apiClient.get<AuthMeResponse>('/v1/admin/auth/me');
-  if (!response.data.success) {
-    throw new Error('Failed to fetch user');
-  }
-  return response.data.data.user;
-};
+export type { AdminUser } from '@/features/auth/services/admin-auth.service';
 
 export const useAdminAuth = () => {
   return useQuery({
     queryKey: ['admin', 'auth'],
-    queryFn: fetchAuthMe,
+    queryFn: adminAuthService.getMe,
     retry: false,
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 5 * 60 * 1000,
   });
 };
-

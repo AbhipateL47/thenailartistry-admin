@@ -44,7 +44,7 @@ const defaultSettings = {
   iconSuccessColor: '#10b981',
   iconErrorColor: '#ef4444',
   iconWarningColor: '#f59e0b',
-  iconInfoColor: '#3b82f6',
+  iconInfoColor: '#26b3b3',
   showIcon: true,
   titleSize: 15,
   messageSize: 15,

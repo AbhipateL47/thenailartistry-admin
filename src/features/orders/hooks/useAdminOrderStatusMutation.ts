@@ -1,64 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import apiClient from '@/api/client';
-import { AxiosError } from 'axios';
+import { orderService } from '@/features/orders/services/order.service';
+import { getErrorMessage } from '@/shared/utils/errors';
 
-interface UpdateOrderStatusData {
-  status: 'SHIPPED' | 'DELIVERED';
-}
-
-interface UpdateOrderStatusResponse {
-  success: boolean;
-  message?: string;
-  data: {
-    orderId: string;
-    orderNumber: string;
-    status: string;
-    shippedAt?: string;
-    deliveredAt?: string;
-  };
-}
-
-interface UpdateTrackingData {
-  courier: string;
-  trackingId: string;
-  trackingUrl?: string;
-}
-
-interface UpdateTrackingResponse {
-  success: boolean;
-  message?: string;
-  data: {
-    orderId: string;
-    orderNumber: string;
-    tracking: {
-      courier: string;
-      trackingId: string;
-      trackingUrl?: string;
-    };
-  };
-}
-
-// Helper to extract error message
-export const getOrderStatusErrorMessage = (error: unknown): string => {
-  if (error instanceof AxiosError) {
-    return error.response?.data?.message || error.message || 'Failed to update order status';
-  }
-  return 'Failed to update order status';
-};
+export { getErrorMessage };
+export { getErrorMessage as getOrderStatusErrorMessage };
+export type { UpdateOrderStatusData, UpdateTrackingData } from '@/features/orders/services/order.service';
 
 export const useUpdateOrderStatus = () => {
   const queryClient = useQueryClient();
-
   return useMutation({
-    mutationFn: async ({ orderId, data }: { orderId: string; data: UpdateOrderStatusData }): Promise<UpdateOrderStatusResponse['data']> => {
-      const response = await apiClient.put<UpdateOrderStatusResponse>(`/v1/admin/orders/${orderId}/status`, data);
-      if (!response.data.success) {
-        throw new Error(response.data.message || 'Failed to update order status');
-      }
-      return response.data.data;
-    },
+    mutationFn: ({ orderId, data }: { orderId: string; data: import('@/features/orders/services/order.service').UpdateOrderStatusData }) =>
+      orderService.updateOrderStatus(orderId, data),
     onSuccess: (_, variables) => {
-      // Invalidate order details and orders list
       queryClient.invalidateQueries({ queryKey: ['admin', 'orders', variables.orderId] });
       queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] });
     },
@@ -67,17 +20,10 @@ export const useUpdateOrderStatus = () => {
 
 export const useUpdateOrderTracking = () => {
   const queryClient = useQueryClient();
-
   return useMutation({
-    mutationFn: async ({ orderId, data }: { orderId: string; data: UpdateTrackingData }): Promise<UpdateTrackingResponse['data']> => {
-      const response = await apiClient.put<UpdateTrackingResponse>(`/v1/admin/orders/${orderId}/tracking`, data);
-      if (!response.data.success) {
-        throw new Error(response.data.message || 'Failed to update tracking information');
-      }
-      return response.data.data;
-    },
+    mutationFn: ({ orderId, data }: { orderId: string; data: import('@/features/orders/services/order.service').UpdateTrackingData }) =>
+      orderService.updateOrderTracking(orderId, data),
     onSuccess: (_, variables) => {
-      // Invalidate order details and orders list
       queryClient.invalidateQueries({ queryKey: ['admin', 'orders', variables.orderId] });
       queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] });
     },

@@ -1,67 +1,38 @@
-import { useQuery } from '@tanstack/react-query';
-import apiClient from '@/api/client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { orderService } from '@/features/orders/services/order.service';
+import { toast } from '@/shared/utils/toast';
+import { getErrorMessage } from '@/shared/utils/errors';
 
-export interface AdminOrder {
-  _id: string;
-  orderNumber: string;
-  userId?: {
-    _id: string;
-    name: string;
-    email: string;
-  };
-  guestEmail?: string;
-  grandTotal: number;
-  status: 'PLACED' | 'PAID' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED' | 'REFUNDED';
-  payment?: {
-    status: string;
-  };
-  createdAt: string;
-  updatedAt: string;
-}
+export type { AdminOrder, OrdersParams } from '@/features/orders/services/order.service';
 
-interface OrdersResponse {
-  success: boolean;
-  data: AdminOrder[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    pages: number;
-  };
-}
-
-interface OrdersParams {
-  page?: number;
-  limit?: number;
-  status?: 'PLACED' | 'PAID' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED' | 'REFUNDED';
-  search?: string;
-  sort?: string;
-  order?: 'asc' | 'desc';
-  deleted?: 'true' | 'only';
-}
-
-const fetchOrders = async (params: OrdersParams = {}, signal?: AbortSignal): Promise<OrdersResponse> => {
-  const queryParams = new URLSearchParams();
-  if (params.page) queryParams.append('page', params.page.toString());
-  if (params.limit) queryParams.append('limit', params.limit.toString());
-  if (params.status) queryParams.append('status', params.status);
-  if (params.search) queryParams.append('search', params.search);
-  if (params.sort) queryParams.append('sort', params.sort);
-  if (params.order) queryParams.append('order', params.order);
-  if (params.deleted) queryParams.append('deleted', params.deleted);
-
-  const response = await apiClient.get<OrdersResponse>(`/v1/admin/orders?${queryParams.toString()}`, { signal });
-  if (!response.data.success) {
-    throw new Error('Failed to fetch orders');
-  }
-  return response.data;
-};
-
-export const useAdminOrders = (params: OrdersParams = {}, signal?: AbortSignal) => {
+export const useAdminOrders = (params: import('@/features/orders/services/order.service').OrdersParams = {}) => {
   return useQuery({
     queryKey: ['admin', 'orders', params],
-    queryFn: ({ signal }) => fetchOrders(params, signal),
+    queryFn: ({ signal }) => orderService.getOrders(params, signal),
     placeholderData: (previousData) => previousData,
   });
 };
 
+export const useBulkRestoreOrders = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: orderService.bulkRestoreOrders,
+    onSuccess: (_, ids) => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] });
+      toast.success(`Restored ${ids.length} order(s) successfully`);
+    },
+    onError: (error: unknown) => toast.error(getErrorMessage(error)),
+  });
+};
+
+export const useBulkPermanentDeleteOrders = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: orderService.bulkPermanentDeleteOrders,
+    onSuccess: (_, ids) => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] });
+      toast.success(`Permanently deleted ${ids.length} order(s)`);
+    },
+    onError: (error: unknown) => toast.error(getErrorMessage(error)),
+  });
+};

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import apiClient from "@/api/client";
-import { getErrorMessage } from "@/features/products/hooks/useAdminProductMutations";
+import { getErrorMessage } from "@/shared/utils/errors";
 import { toast } from "@/shared/utils/toast";
 
 interface DeleteResourceOptions {
@@ -24,7 +24,7 @@ export function useDeleteResource({
     mutationFn: async (id: string) => {
       const endpoint = singleEndpoint
         ? singleEndpoint(id)
-        : `/v1/admin/${resource}/${id}`;
+        : `/api/v1/admin/${resource}/${id}`;
       const response = await apiClient.delete(endpoint);
       return response.data;
     },
@@ -40,7 +40,7 @@ export function useDeleteResource({
 
   const bulkDelete = useMutation({
     mutationFn: async (ids: string[]) => {
-      const endpoint = bulkEndpoint || `/v1/admin/${resource}/bulk/delete`;
+      const endpoint = bulkEndpoint || `/api/v1/admin/${resource}/bulk/delete`;
       // Handle different field names
       let fieldName = idField;
       if (!fieldName) {

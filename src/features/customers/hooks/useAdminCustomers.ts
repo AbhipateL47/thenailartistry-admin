@@ -1,75 +1,50 @@
-import { useQuery } from '@tanstack/react-query';
-import apiClient from '@/api/client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { customerService } from '@/features/customers/services/customer.service';
+import { toast } from '@/shared/utils/toast';
+import { getErrorMessage } from '@/shared/utils/errors';
 
-export interface AdminCustomer {
-  _id: string;
-  name: string;
-  email: string;
-  phone?: string;
-  profileImage?: string;
-  role: 'customer' | 'admin' | 'manager';
-  isEmailVerified: boolean;
-  addresses?: Array<{
-    label?: string;
-    name?: string;
-    phone?: string;
-    line1?: string;
-    line2?: string;
-    city?: string;
-    state?: string;
-    country?: string;
-    postalCode?: string;
-    isDefault?: boolean;
-  }>;
-  wishlist?: string[];
-  createdAt: string;
-  updatedAt: string;
-  deletedAt?: string;
-}
+export type { AdminCustomer, CustomersParams } from '@/features/customers/services/customer.service';
 
-interface CustomersResponse {
-  success: boolean;
-  data: AdminCustomer[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    pages: number;
-  };
-}
-
-interface CustomersParams {
-  page?: number;
-  limit?: number;
-  search?: string;
-  sort?: string;
-  order?: 'asc' | 'desc';
-  isEmailVerified?: boolean;
-  deleted?: 'true' | 'only';
-}
-
-const fetchCustomers = async (params: CustomersParams = {}, signal?: AbortSignal): Promise<CustomersResponse> => {
-  const queryParams = new URLSearchParams();
-  if (params.page) queryParams.append('page', params.page.toString());
-  if (params.limit) queryParams.append('limit', params.limit.toString());
-  if (params.search) queryParams.append('search', params.search);
-  if (params.sort) queryParams.append('sort', params.sort);
-  if (params.order) queryParams.append('order', params.order);
-  if (params.isEmailVerified !== undefined) queryParams.append('isEmailVerified', params.isEmailVerified.toString());
-  if (params.deleted) queryParams.append('deleted', params.deleted);
-
-  const response = await apiClient.get<CustomersResponse>(`/v1/admin/customers?${queryParams.toString()}`, { signal });
-  if (!response.data.success) {
-    throw new Error('Failed to fetch customers');
-  }
-  return response.data;
-};
-
-export const useAdminCustomers = (params: CustomersParams = {}, signal?: AbortSignal) => {
+export const useAdminCustomers = (params: import('@/features/customers/services/customer.service').CustomersParams = {}) => {
   return useQuery({
     queryKey: ['admin', 'customers', params],
-    queryFn: ({ signal }) => fetchCustomers(params, signal),
+    queryFn: ({ signal }) => customerService.getCustomers(params, signal),
     placeholderData: (previousData) => previousData,
   });
 };
 
+export const useRestoreCustomer = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: customerService.restoreCustomer,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'customers'] });
+      toast.success('Customer restored successfully');
+    },
+    onError: (error: unknown) => toast.error(getErrorMessage(error)),
+  });
+};
+
+export const useBulkRestoreCustomers = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: customerService.bulkRestoreCustomers,
+    onSuccess: (_, ids) => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'customers'] });
+      toast.success(`Restored ${ids.length} customer(s) successfully`);
+    },
+    onError: (error: unknown) => toast.error(getErrorMessage(error)),
+  });
+};
+
+export const useBulkPermanentDeleteCustomers = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: customerService.bulkPermanentDeleteCustomers,
+    onSuccess: (_, ids) => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'customers'] });
+      toast.success(`Permanently deleted ${ids.length} customer(s)`);
+    },
+    onError: (error: unknown) => toast.error(getErrorMessage(error)),
+  });
+};
