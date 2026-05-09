@@ -14,10 +14,10 @@ interface SidebarItem {
 const sidebarItems: SidebarItem[] = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard" },
   { label: "Products", icon: Package, path: "/products" },
-  { label: "Orders", icon: ShoppingBag, path: "/orders", badge: 12 },
+  { label: "Orders", icon: ShoppingBag, path: "/orders" },
   { label: "Attributes", icon: Tags, path: "/product-attributes" },
   { label: "Coupons", icon: Ticket, path: "/coupons" },
-  { label: "Sales", icon: Megaphone, path: "/sales" },
+  { label: "Banners", icon: Megaphone, path: "/banners" },
   { label: "Customers", icon: Users, path: "/customers" },
   { label: "Analytics", icon: BarChart3, path: "/analytics" },
   { label: "Audit Logs", icon: FileText, path: "/audit-logs" },
@@ -88,19 +88,22 @@ export function Sidebar({ isMobileOpen, onMobileClose, isDesktopOpen = true, isC
           {/* Logo & Header */}
           <div className={cn(
             "flex items-center justify-between h-[65px] border-b border-border",
-            isCollapsed ? "px-4 justify-center" : "px-6"
+            isCollapsed ? "px-3 justify-center" : "px-4"
           )}>
-            <div className="flex items-center justify-center flex-1">
-              <img 
-                src="/logo.png" 
-                alt="The Nail Artistry" 
-                className="w-8 h-8 object-contain"
-              />
-            </div>
-            <button
-              onClick={onMobileClose}
-              className="lg:hidden p-1 rounded-md hover:bg-muted"
-            >
+            {isCollapsed ? (
+              <div className="flex items-center justify-center w-full">
+                <img src="/logo_1.png" alt="The Nail Artistry" className="h-9 w-9 object-contain rounded" />
+              </div>
+            ) : (
+              <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                <img src="/logo_1.png" alt="The Nail Artistry" className="h-9 w-9 object-contain flex-shrink-0 rounded" />
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-foreground leading-tight truncate">The Nail Artistry</p>
+                  <p className="text-[10px] text-muted-foreground leading-tight tracking-wider uppercase">Admin Panel</p>
+                </div>
+              </div>
+            )}
+            <button onClick={onMobileClose} className="lg:hidden p-1 rounded-md hover:bg-muted flex-shrink-0">
               <X className="h-5 w-5" />
             </button>
           </div>
@@ -191,4 +194,3 @@ export function Sidebar({ isMobileOpen, onMobileClose, isDesktopOpen = true, isC
     </>
   );
 }
-

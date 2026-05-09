@@ -18,7 +18,7 @@ import {
 } from "@/features/sales/hooks/useAdminSales";
 import { useCouponsForSelect, CouponForSelect } from "@/features/coupons/hooks/useAdminCoupons";
 import { toast } from "@/shared/utils/toast";
-import { getErrorMessage } from "@/features/products/hooks/useAdminProductMutations";
+import { getErrorMessage } from "@/shared/utils/errors";
 import { useQueryClient } from "@tanstack/react-query";
 import { formatCurrency } from "@/shared/utils/currency";
 import { formatDateOnlyIST } from "@/shared/utils/dateFormat";

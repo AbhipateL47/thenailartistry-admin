@@ -9,7 +9,7 @@ import {
   Sale,
 } from "@/features/sales/hooks/useAdminSales";
 import { toast } from "@/shared/utils/toast";
-import { getErrorMessage } from "@/features/products/hooks/useAdminProductMutations";
+import { getErrorMessage } from "@/shared/utils/errors";
 import apiClient from "@/api/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { SaleFormModal } from "@/features/sales/components/SaleFormModal";
@@ -27,6 +27,8 @@ export default function Sales() {
   const [deletingSale, setDeletingSale] = useState<Sale | null>(null);
   const [bulkDeleteDialogOpen, setBulkDeleteDialogOpen] = useState(false);
   const [bulkDeleteSalesList, setBulkDeleteSalesList] = useState<Sale[]>([]);
+  const [bulkPermDeleteDialogOpen, setBulkPermDeleteDialogOpen] = useState(false);
+  const [bulkPermDeleteSalesList, setBulkPermDeleteSalesList] = useState<Sale[]>([]);
   const { singleDelete: deleteSale, bulkDelete: bulkDeleteSalesMutation } = useDeleteResource({
     resource: "sales",
     invalidateKeys: [["admin", "sales"]],
@@ -37,7 +39,7 @@ export default function Sales() {
   const handleRestoreSale = async (saleId: string) => {
     setRestoringSaleId(saleId);
     try {
-      const response = await apiClient.post(`/v1/admin/sales/${saleId}/restore`);
+      const response = await apiClient.post(`/api/v1/admin/sales/${saleId}/restore`);
       if (response.data.success) {
         toast.success("Sale restored successfully");
         queryClient.invalidateQueries({ queryKey: ['admin', 'sales'] });
@@ -293,7 +295,7 @@ export default function Sales() {
             }
             const saleIds = sales.map((s) => s._id);
             try {
-              await apiClient.post("/v1/admin/sales/bulk/restore", {
+              await apiClient.post("/api/v1/admin/sales/bulk/restore", {
                 saleIds,
               });
               toast.success(`Restored ${sales.length} sale(s) successfully`);
@@ -309,21 +311,9 @@ export default function Sales() {
         {
           label: "Permanent Delete",
           icon: AlertTriangle,
-          onClick: async (sales) => {
-            if (!window.confirm(`WARNING: Are you sure you want to PERMANENTLY delete ${sales.length} sale(s)? This action CANNOT be undone!`)) {
-              return;
-            }
-            const saleIds = sales.map((s) => s._id);
-            try {
-              await apiClient.post("/v1/admin/sales/bulk/permanent-delete", {
-                saleIds,
-              });
-              toast.success(`Permanently deleted ${sales.length} sale(s)`);
-              queryClient.invalidateQueries({ queryKey: ["admin", "sales"] });
-            } catch (err: any) {
-              toast.error(getErrorMessage(err));
-              throw err;
-            }
+          onClick: (sales: Sale[]) => {
+            setBulkPermDeleteSalesList(sales);
+            setBulkPermDeleteDialogOpen(true);
           },
           variant: "destructive" as const,
           minSelected: 1,
@@ -386,6 +376,7 @@ export default function Sales() {
         selectable={true}
         getRowKey={(sale) => sale._id}
         urlSync={false}
+        headerVariant="slate"
         bulkActions={bulkActions}
       />
 
@@ -430,6 +421,24 @@ export default function Sales() {
           onConfirm={async () => {
             const saleIds = bulkDeleteSalesList.map((s) => s._id);
             await bulkDeleteSalesMutation(saleIds);
+          }}
+        />
+      )}
+
+      {bulkPermDeleteDialogOpen && (
+        <DeleteConfirmDialog
+          isOpen={bulkPermDeleteDialogOpen}
+          onClose={() => { setBulkPermDeleteDialogOpen(false); setBulkPermDeleteSalesList([]); }}
+          resourceName="sale"
+          entityLabel=""
+          entityCount={bulkPermDeleteSalesList.length}
+          isBulk={true}
+          onConfirm={async () => {
+            const saleIds = bulkPermDeleteSalesList.map((s) => s._id);
+            await apiClient.post("/api/v1/admin/sales/bulk/permanent-delete", { saleIds });
+            queryClient.invalidateQueries({ queryKey: ["admin", "sales"] });
+            setBulkPermDeleteDialogOpen(false);
+            setBulkPermDeleteSalesList([]);
           }}
         />
       )}

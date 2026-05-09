@@ -16,12 +16,13 @@ import Orders from "./features/orders/pages/Orders";
 import OrderDetails from "./features/orders/pages/OrderDetails";
 import ProductDetails from "./features/products/pages/ProductDetails";
 import Customers from "./features/customers/pages/Customers";
+import CustomerDetails from "./features/customers/pages/CustomerDetails";
 import Analytics from "./features/analytics/pages/Analytics";
 import Settings from "./pages/Settings";
 import Notifications from "./pages/Notifications";
 import ProductAttributes from "./features/products/pages/ProductAttributes";
 import Coupons from "./features/coupons/pages/Coupons";
-import Sales from "./features/sales/pages/Sales";
+import Banners from "./features/banners/pages/Banners";
 import AuditLogs from "./features/audit-logs/pages/AuditLogs";
 
 const App = () => (
@@ -44,11 +45,12 @@ const App = () => (
           <Route path="products/view/:productCode" element={<ProductDetails />} />
           <Route path="product-attributes" element={<ProductAttributes />} />
           <Route path="coupons" element={<Coupons />} />
-          <Route path="sales" element={<Sales />} />
+          <Route path="banners" element={<Banners />} />
           <Route path="audit-logs" element={<AuditLogs />} />
           <Route path="orders" element={<Orders />} />
           <Route path="orders/:orderId" element={<OrderDetails />} />
           <Route path="customers" element={<Customers />} />
+          <Route path="customers/:customerId" element={<CustomerDetails />} />
           <Route path="analytics" element={<Analytics />} />
           <Route path="settings" element={<Settings />} />
           <Route path="notifications" element={<Notifications />} />
